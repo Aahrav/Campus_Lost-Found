@@ -1,0 +1,567 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Campus Lost & Found - Home{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">Campus Lost & Found</h1>
+            <p class="hero-subtitle">
+                Lost something on campus? Found an item? Help reunite belongings with their owners.
+            </p>
+            
+            <!-- Search Bar -->
+            <div class="search-section">
+                <form class="search-form" action="{% url 'items:item_list' %}" method="get">
+                    <div class="search-input-group">
+                        <input type="text" name="q" placeholder="Search for lost or found items..." 
+                               class="search-input" value="{{ request.GET.q }}">
+                        <select name="type" class="search-select">
+                            <option value="">All Items</option>
+                            <option value="LOST" {% if request.GET.type == 'LOST' %}selected{% endif %}>Lost Items</option>
+                            <option value="FOUND" {% if request.GET.type == 'FOUND' %}selected{% endif %}>Found Items</option>
+                        </select>
+                        <button type="submit" class="search-btn">
+                            <span>🔍</span>
+                            Search
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div class="quick-actions">
+                <a href="{% url 'items:item_create' %}?type=LOST" class="btn btn-primary btn-lg">
+                    📱 Report Lost Item
+                </a>
+                <a href="{% url 'items:item_create' %}?type=FOUND" class="btn btn-success btn-lg">
+                    🎯 Report Found Item
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">{{ recent_lost|length }}</div>
+                <div class="stat-label">Recent Lost Items</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ recent_found|length }}</div>
+                <div class="stat-label">Recent Found Items</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">85%</div>
+                <div class="stat-label">Success Rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">24h</div>
+                <div class="stat-label">Avg. Response Time</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories Section -->
+    <section class="categories-section">
+        <h2 class="section-title">Browse by Category</h2>
+        <div class="categories-grid">
+            {% for category in categories %}
+            <a href="{% url 'items:item_list' %}?category={{ category.slug }}" class="category-card">
+                <div class="category-icon">{{ category.icon|default:"📦" }}</div>
+                <div class="category-name">{{ category.name }}</div>
+            </a>
+            {% empty %}
+            <p class="text-muted">No categories available.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Recent Items Section -->
+    <section class="recent-items-section">
+        <div class="recent-items-grid">
+            <!-- Recent Lost Items -->
+            <div class="recent-items-column">
+                <div class="section-header">
+                    <h2 class="section-title">Recent Lost Items</h2>
+                    <a href="{% url 'items:item_list' %}?type=LOST" class="view-all-link">View All →</a>
+                </div>
+                
+                <div class="items-list">
+                    {% for item in recent_lost %}
+                    <div class="item-card lost-item">
+                        <div class="item-image">
+                            {% if item.images.first %}
+                                <img src="{{ item.images.first.image.url }}" alt="{{ item.title }}">
+                            {% else %}
+                                <div class="item-placeholder">📱</div>
+                            {% endif %}
+                        </div>
+                        <div class="item-content">
+                            <h3 class="item-title">{{ item.title }}</h3>
+                            <p class="item-location">📍 {{ item.get_location_text|default:"Location not specified" }}</p>
+                            <p class="item-date">🕒 {{ item.get_date|date:"M d, Y" }}</p>
+                            <div class="item-tags">
+                                {% for tag in item.tags.all|slice:":3" %}
+                                    <span class="tag">{{ tag.name }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="item-actions">
+                            <a href="{{ item.get_absolute_url }}" class="btn btn-outline btn-sm">View Details</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-state">
+                        <p class="text-muted">No recent lost items.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Recent Found Items -->
+            <div class="recent-items-column">
+                <div class="section-header">
+                    <h2 class="section-title">Recent Found Items</h2>
+                    <a href="{% url 'items:item_list' %}?type=FOUND" class="view-all-link">View All →</a>
+                </div>
+                
+                <div class="items-list">
+                    {% for item in recent_found %}
+                    <div class="item-card found-item">
+                        <div class="item-image">
+                            {% if item.images.first %}
+                                <img src="{{ item.images.first.blurred_image.url|default:item.images.first.image.url }}" alt="{{ item.title }}">
+                            {% else %}
+                                <div class="item-placeholder">🎯</div>
+                            {% endif %}
+                        </div>
+                        <div class="item-content">
+                            <h3 class="item-title">{{ item.title }}</h3>
+                            <p class="item-location">📍 {{ item.get_location_text|default:"Location not specified" }}</p>
+                            <p class="item-date">🕒 {{ item.get_date|date:"M d, Y" }}</p>
+                            <div class="item-tags">
+                                {% for tag in item.tags.all|slice:":3" %}
+                                    <span class="tag">{{ tag.name }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="item-actions">
+                            <a href="{{ item.get_absolute_url }}" class="btn btn-outline btn-sm">View Details</a>
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'claims:claim_create' item.id %}" class="btn btn-primary btn-sm">Claim</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-state">
+                        <p class="text-muted">No recent found items.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works-section">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps-grid">
+            <div class="step-card">
+                <div class="step-number">1</div>
+                <h3 class="step-title">Report</h3>
+                <p class="step-description">Report your lost item or found item with photos and details.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">2</div>
+                <h3 class="step-title">Match</h3>
+                <p class="step-description">Our smart system suggests potential matches based on your description.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">3</div>
+                <h3 class="step-title">Claim</h3>
+                <p class="step-description">Submit a claim with proof of ownership for verification.</p>
+            </div>
+            <div class="step-card">
+                <div class="step-number">4</div>
+                <h3 class="step-title">Reunite</h3>
+                <p class="step-description">Coordinate with the finder to get your item back safely.</p>
+            </div>
+        </div>
+    </section>
+</div>
+
+<style>
+/* Hero Section */
+.hero {
+    text-align: center;
+    padding: 4rem 0;
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+    color: white;
+    border-radius: var(--border-radius);
+    margin-bottom: 3rem;
+}
+
+.hero-title {
+    font-size: 3rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+    font-size: 1.25rem;
+    margin-bottom: 2rem;
+    opacity: 0.9;
+}
+
+/* Search Section */
+.search-section {
+    margin-bottom: 2rem;
+}
+
+.search-input-group {
+    display: flex;
+    max-width: 600px;
+    margin: 0 auto;
+    background: white;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+}
+
+.search-input {
+    flex: 1;
+    border: none;
+    padding: 1rem;
+    font-size: 1rem;
+    color: var(--text-color);
+}
+
+.search-input:focus {
+    outline: none;
+}
+
+.search-select {
+    border: none;
+    padding: 1rem;
+    background: white;
+    color: var(--text-color);
+    border-left: 1px solid var(--border-color);
+}
+
+.search-btn {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 1rem 1.5rem;
+    cursor: pointer;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.search-btn:hover {
+    background: var(--primary-hover);
+}
+
+/* Quick Actions */
+.quick-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.btn-lg {
+    padding: 1rem 2rem;
+    font-size: 1.125rem;
+}
+
+/* Stats Section */
+.stats-section {
+    margin-bottom: 3rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+}
+
+.stat-card {
+    background: var(--surface-color);
+    padding: 2rem;
+    border-radius: var(--border-radius);
+    text-align: center;
+    border: 1px solid var(--border-color);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* Categories Section */
+.categories-section {
+    margin-bottom: 3rem;
+}
+
+.section-title {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.category-card {
+    background: var(--surface-color);
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    text-align: center;
+    text-decoration: none;
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    transition: all 0.2s ease;
+}
+
+.category-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+    color: var(--primary-color);
+}
+
+.category-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.category-name {
+    font-weight: 500;
+}
+
+/* Recent Items Section */
+.recent-items-section {
+    margin-bottom: 3rem;
+}
+
+.recent-items-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.section-header .section-title {
+    margin-bottom: 0;
+    text-align: left;
+    font-size: 1.5rem;
+}
+
+.view-all-link {
+    color: var(--primary-color);
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.view-all-link:hover {
+    text-decoration: underline;
+}
+
+.items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.item-card {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1rem;
+    display: flex;
+    gap: 1rem;
+    transition: all 0.2s ease;
+}
+
+.item-card:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-1px);
+}
+
+.lost-item {
+    border-left: 4px solid var(--danger-color);
+}
+
+.found-item {
+    border-left: 4px solid var(--success-color);
+}
+
+.item-image {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.item-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--border-color);
+    font-size: 1.5rem;
+}
+
+.item-content {
+    flex: 1;
+}
+
+.item-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text-color);
+}
+
+.item-location,
+.item-date {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+}
+
+.item-tags {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.tag {
+    background: var(--primary-color);
+    color: white;
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+}
+
+.item-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+
+.btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2rem;
+}
+
+/* How It Works Section */
+.how-it-works-section {
+    margin-bottom: 3rem;
+}
+
+.steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 2rem;
+}
+
+.step-card {
+    text-align: center;
+    padding: 2rem;
+}
+
+.step-number {
+    width: 60px;
+    height: 60px;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0 auto 1rem;
+}
+
+.step-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.step-description {
+    color: var(--text-muted);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2rem;
+    }
+    
+    .search-input-group {
+        flex-direction: column;
+    }
+    
+    .search-select {
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+    }
+    
+    .recent-items-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+    
+    .item-card {
+        flex-direction: column;
+    }
+    
+    .item-actions {
+        flex-direction: row;
+        align-items: center;
+    }
+}
+</style>
+{% endblock %}

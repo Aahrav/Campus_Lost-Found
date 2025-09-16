@@ -1,0 +1,922 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Moderation Queue{% endblock %}
+
+{% block extra_css %}
+<style>
+    .moderation-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+        background: var(--bg-color);
+    }
+    
+    .page-header {
+        text-align: center;
+        margin-bottom: 3rem;
+        padding: 2rem 0;
+        background: linear-gradient(135deg, var(--primary-color), #3b82f6);
+        color: white;
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(37, 99, 235, 0.2);
+    }
+    
+    .page-header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+    }
+    
+    .page-header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        margin: 0;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+    
+    .stat-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-color), #3b82f6);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+    
+    .stat-number {
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, var(--primary-color), #3b82f6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }
+    
+    .stat-label {
+        color: var(--text-muted);
+        font-size: 1rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .filters-section {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    }
+    
+    .filter-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        align-items: end;
+    }
+    
+    .filter-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+        color: var(--text-color);
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .filter-group .form-control,
+    .filter-group select {
+        border-radius: 12px;
+        border: 2px solid var(--border-color);
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        background: var(--bg-color);
+    }
+    
+    .filter-group .form-control:focus,
+    .filter-group select:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        outline: none;
+    }
+    
+    .content-tabs {
+        margin-bottom: 2rem;
+    }
+    
+    .tab-nav {
+        display: flex;
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 0.5rem;
+        gap: 0.5rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color);
+    }
+    
+    .tab-button {
+        flex: 1;
+        padding: 1rem 1.5rem;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        font-weight: 600;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    
+    .tab-button.active {
+        background: var(--primary-color);
+        color: white;
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.3);
+    }
+    
+    .tab-button:hover:not(.active) {
+        background: var(--hover-bg);
+        color: var(--text-color);
+    }
+    
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .table-container {
+        background: var(--card-bg);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color);
+    }
+    
+    .item-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0;
+    }
+    
+    .item-table th {
+        background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+        padding: 1.25rem 1rem;
+        text-align: left;
+        font-weight: 700;
+        color: var(--text-color);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 2px solid var(--border-color);
+    }
+    
+    .item-table td {
+        padding: 1.25rem 1rem;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: middle;
+    }
+    
+    .item-table tr:hover {
+        background: var(--hover-bg);
+    }
+    
+    .item-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    
+    .status-badge::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-pending { background: #fef3c7; color: #92400e; }
+    .status-accepted { background: #dcfce7; color: #166534; }
+    .status-rejected { background: #fee2e2; color: #991b1b; }
+    .status-claimed { background: #dbeafe; color: #1e40af; }
+    .status-open { background: #fef3c7; color: #92400e; }
+    .status-resolved { background: #dcfce7; color: #166534; }
+    
+    .bulk-actions {
+        background: linear-gradient(135deg, var(--card-bg), #f8fafc);
+        border: 2px solid var(--primary-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        display: none;
+        box-shadow: 0 4px 16px rgba(37, 99, 235, 0.1);
+    }
+    
+    .bulk-actions.show {
+        display: block;
+        animation: slideDown 0.3s ease;
+    }
+    
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .bulk-actions-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    
+    .selected-count {
+        font-weight: 700;
+        color: var(--primary-color);
+        font-size: 1.1rem;
+    }
+    
+    .bulk-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    
+    .btn-bulk {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .btn-approve { 
+        background: var(--success-color); 
+        color: white;
+        box-shadow: 0 4px 16px rgba(5, 150, 105, 0.3);
+    }
+    
+    .btn-reject { 
+        background: var(--danger-color); 
+        color: white;
+        box-shadow: 0 4px 16px rgba(220, 38, 38, 0.3);
+    }
+    
+    .btn-resolve { 
+        background: var(--info-color); 
+        color: white;
+        box-shadow: 0 4px 16px rgba(14, 165, 233, 0.3);
+    }
+    
+    .btn-bulk:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .btn-action {
+        padding: 0.5rem;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+    }
+    
+    .btn-view {
+        background: var(--primary-color);
+        color: white;
+    }
+    
+    .btn-action:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-muted);
+    }
+    
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .empty-state h3 {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        color: var(--text-color);
+    }
+    
+    .checkbox-custom {
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--border-color);
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .checkbox-custom:checked {
+        background: var(--primary-color);
+        border-color: var(--primary-color);
+    }
+    
+    .item-link {
+        color: var(--text-color);
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.3s ease;
+    }
+    
+    .item-link:hover {
+        color: var(--primary-color);
+    }
+    
+    .user-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.25rem 0.75rem;
+        background: var(--surface-color);
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .date-text {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    
+    @media (max-width: 1024px) {
+        .moderation-container {
+            padding: 1rem;
+        }
+        
+        .stats-grid {
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        }
+        
+        .filter-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .tab-nav {
+            flex-direction: column;
+        }
+        
+        .bulk-buttons {
+            flex-direction: column;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .page-header h1 {
+            font-size: 2rem;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+        }
+        
+        .item-table {
+            font-size: 0.85rem;
+        }
+        
+        .item-table th,
+        .item-table td {
+            padding: 0.75rem 0.5rem;
+        }
+        
+        .bulk-actions-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="moderation-container">
+    <div class="page-header">
+        <h1><i class="fas fa-shield-alt"></i> Moderation Queue</h1>
+        <p class="text-muted">Manage items, claims, and reports</p>
+    </div>
+    
+    <!-- Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.total_items }}</div>
+            <div class="stat-label">Total Items</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.pending_claims }}</div>
+            <div class="stat-label">Pending Claims</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.open_reports }}</div>
+            <div class="stat-label">Open Reports</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ stats.active_items }}</div>
+            <div class="stat-label">Active Items</div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="filters-section">
+        <form method="get" class="filter-form">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="type">Content Type:</label>
+                    <select name="type" id="type" class="form-control">
+                        <option value="all" {% if filter_type == 'all' %}selected{% endif %}>All</option>
+                        <option value="items" {% if filter_type == 'items' %}selected{% endif %}>Items</option>
+                        <option value="claims" {% if filter_type == 'claims' %}selected{% endif %}>Claims</option>
+                        <option value="reports" {% if filter_type == 'reports' %}selected{% endif %}>Reports</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="status">Status:</label>
+                    <select name="status" id="status" class="form-control">
+                        <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+                        <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="approved" {% if status == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>Rejected</option>
+                        <option value="open" {% if status == 'open' %}selected{% endif %}>Open</option>
+                        <option value="resolved" {% if status == 'resolved' %}selected{% endif %}>Resolved</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="search">Search:</label>
+                    <input type="text" name="search" id="search" class="form-control" 
+                           value="{{ search }}" placeholder="Search...">
+                </div>
+                <div class="filter-group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Content Tabs -->
+    <div class="content-tabs">
+        <div class="tab-nav">
+            <button class="tab-button active" data-tab="items">
+                <i class="fas fa-box"></i> Items ({{ items.paginator.count }})
+            </button>
+            <button class="tab-button" data-tab="claims">
+                <i class="fas fa-hand-paper"></i> Claims ({{ claims.paginator.count }})
+            </button>
+            <button class="tab-button" data-tab="reports">
+                <i class="fas fa-flag"></i> Reports ({{ reports.paginator.count }})
+            </button>
+        </div>
+    </div>
+    
+    <!-- Bulk Actions -->
+    <div class="bulk-actions" id="bulk-actions">
+        <div class="bulk-actions-header">
+            <span class="selected-count" id="selected-count">0 items selected</span>
+            <div class="bulk-buttons">
+                <button type="button" class="btn-bulk btn-approve" onclick="bulkAction('approve')">
+                    <i class="fas fa-check"></i> Approve
+                </button>
+                <button type="button" class="btn-bulk btn-reject" onclick="bulkAction('reject')">
+                    <i class="fas fa-times"></i> Reject
+                </button>
+                <button type="button" class="btn-bulk btn-resolve" onclick="bulkAction('resolve')">
+                    <i class="fas fa-check-circle"></i> Resolve
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Items Tab -->
+    <div class="tab-content active" id="items-tab">
+        <form id="bulk-form" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="bulk-action">
+            
+            <div class="table-container">
+                <table class="item-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">
+                                <input type="checkbox" class="checkbox-custom select-all-checkbox" id="select-all-items">
+                            </th>
+                            <th>Title</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Owner</th>
+                            <th>Created</th>
+                            <th style="width: 100px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>
+                                <input type="checkbox" name="item_ids" value="{{ item.id }}" class="checkbox-custom item-checkbox">
+                            </td>
+                            <td>
+                                <a href="{% url 'items:item_detail' pk=item.pk slug=item.slug %}" class="item-link">
+                                    {{ item.title|truncatechars:50 }}
+                                </a>
+                            </td>
+                            <td>
+                                <span class="user-badge">{{ item.get_type_display }}</span>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ item.status|lower }}">
+                                    {{ item.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="user-badge">
+                                    <i class="fas fa-user"></i>
+                                    {{ item.owner.username }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="date-text">{{ item.created_at|date:"M d, Y" }}</span>
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <a href="{% url 'items:item_detail' pk=item.pk slug=item.slug %}" class="btn-action btn-view" title="View Item">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    <h3>No items found</h3>
+                                    <p>No items match your current filters.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </form>
+        
+        <!-- Pagination -->
+        {% if items.has_other_pages %}
+        <div class="pagination-container">
+            <nav>
+                <ul class="pagination">
+                    {% if items.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ items.previous_page_number }}&type={{ filter_type }}&status={{ status }}&search={{ search }}">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in items.paginator.page_range %}
+                        {% if items.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                        {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}&type={{ filter_type }}&status={{ status }}&search={{ search }}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if items.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ items.next_page_number }}&type={{ filter_type }}&status={{ status }}&search={{ search }}">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Claims Tab -->
+    <div class="tab-content" id="claims-tab">
+        <div class="table-container">
+            <table class="item-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">
+                            <input type="checkbox" class="checkbox-custom select-all-checkbox" id="select-all-claims">
+                        </th>
+                        <th>Item</th>
+                        <th>Claimant</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th style="width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in claims %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="claim_ids" value="{{ claim.id }}" class="checkbox-custom claim-checkbox">
+                        </td>
+                        <td>
+                            <a href="{% url 'items:item_detail' pk=claim.item.pk slug=claim.item.slug %}" class="item-link">
+                                {{ claim.item.title|truncatechars:50 }}
+                            </a>
+                        </td>
+                        <td>
+                            <span class="user-badge">
+                                <i class="fas fa-user"></i>
+                                {{ claim.claimer.username }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ claim.status|lower }}">
+                                {{ claim.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="date-text">{{ claim.created_at|date:"M d, Y" }}</span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'claims:claim_detail' claim.id %}" class="btn-action btn-view" title="View Claim">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <i class="fas fa-hand-paper"></i>
+                                <h3>No claims found</h3>
+                                <p>No claims match your current filters.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Reports Tab -->
+    <div class="tab-content" id="reports-tab">
+        <div class="table-container">
+            <table class="item-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">
+                            <input type="checkbox" class="checkbox-custom select-all-checkbox" id="select-all-reports">
+                        </th>
+                        <th>Reporter</th>
+                        <th>Type</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th style="width: 100px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in reports %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="report_ids" value="{{ report.id }}" class="checkbox-custom report-checkbox">
+                        </td>
+                        <td>
+                            <span class="user-badge">
+                                <i class="fas fa-user"></i>
+                                {{ report.reporter.username }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="user-badge">{{ report.get_target_type_display }}</span>
+                        </td>
+                        <td>{{ report.get_reason_display }}</td>
+                        <td>
+                            <span class="status-badge status-{% if report.is_resolved %}resolved{% else %}open{% endif %}">
+                                {% if report.is_resolved %}Resolved{% else %}Open{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="date-text">{{ report.created_at|date:"M d, Y" }}</span>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-action btn-view" onclick="viewReport({{ report.id }})" title="View Report">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-flag"></i>
+                                <h3>No reports found</h3>
+                                <p>No reports match your current filters.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Tab switching
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const tabContents = document.querySelectorAll('.tab-content');
+    
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const tabId = this.dataset.tab;
+            
+            // Update active tab button
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            
+            // Update active tab content
+            tabContents.forEach(content => content.classList.remove('active'));
+            document.getElementById(tabId + '-tab').classList.add('active');
+            
+            // Update bulk actions visibility
+            updateBulkActions();
+        });
+    });
+    
+    // Checkbox handling
+    const selectAllCheckboxes = document.querySelectorAll('.select-all-checkbox');
+    const itemCheckboxes = document.querySelectorAll('.item-checkbox, .claim-checkbox, .report-checkbox');
+    
+    selectAllCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const targetClass = this.id.replace('select-all-', '') + '-checkbox';
+            const targetCheckboxes = document.querySelectorAll('.' + targetClass);
+            
+            targetCheckboxes.forEach(cb => {
+                cb.checked = this.checked;
+            });
+            
+            updateBulkActions();
+        });
+    });
+    
+    itemCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateBulkActions);
+    });
+    
+    function updateBulkActions() {
+        const activeTab = document.querySelector('.tab-content.active');
+        const checkedBoxes = activeTab.querySelectorAll('input[type="checkbox"]:checked:not(.select-all-checkbox)');
+        const bulkActions = document.getElementById('bulk-actions');
+        const selectedCount = document.getElementById('selected-count');
+        
+        if (checkedBoxes.length > 0) {
+            bulkActions.classList.add('show');
+            selectedCount.textContent = `${checkedBoxes.length} items selected`;
+        } else {
+            bulkActions.classList.remove('show');
+        }
+    }
+});
+
+function bulkAction(action) {
+    const activeTab = document.querySelector('.tab-content.active');
+    const checkedBoxes = activeTab.querySelectorAll('input[type="checkbox"]:checked:not(.select-all-checkbox)');
+    
+    if (checkedBoxes.length === 0) {
+        alert('Please select items to perform bulk action.');
+        return;
+    }
+    
+    let actionName = '';
+    let confirmMessage = '';
+    
+    if (activeTab.id === 'items-tab') {
+        if (action === 'approve') {
+            actionName = 'bulk_approve_items';
+            confirmMessage = `Are you sure you want to approve ${checkedBoxes.length} items?`;
+        } else if (action === 'reject') {
+            actionName = 'bulk_reject_items';
+            confirmMessage = `Are you sure you want to reject ${checkedBoxes.length} items?`;
+        }
+    } else if (activeTab.id === 'claims-tab') {
+        if (action === 'approve') {
+            actionName = 'bulk_approve_claims';
+            confirmMessage = `Are you sure you want to approve ${checkedBoxes.length} claims?`;
+        } else if (action === 'reject') {
+            actionName = 'bulk_reject_claims';
+            confirmMessage = `Are you sure you want to reject ${checkedBoxes.length} claims?`;
+        }
+    } else if (activeTab.id === 'reports-tab') {
+        if (action === 'resolve') {
+            actionName = 'bulk_resolve_reports';
+            confirmMessage = `Are you sure you want to resolve ${checkedBoxes.length} reports?`;
+        }
+    }
+    
+    if (confirm(confirmMessage)) {
+        document.getElementById('bulk-action').value = actionName;
+        document.getElementById('bulk-form').submit();
+    }
+}
+
+function viewReport(reportId) {
+    // Implement report viewing modal or redirect
+    alert('Report viewing functionality to be implemented');
+}
+</script>
+{% endblock %}

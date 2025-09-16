@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Report Item - Campus Lost & Found{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="create-item-container">
+        <div class="create-header">
+            <h1>Report an Item</h1>
+            <p>Help reunite lost items with their owners by providing detailed information</p>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="item-form" id="item-form">
+            {% csrf_token %}
+            
+            <!-- Item Type Selection -->
+            <div class="form-section">
+                <h3>What are you reporting?</h3>
+                <div class="type-selection">
+                    <label class="type-option lost-option">
+                        <input type="radio" name="type" value="LOST" {% if request.GET.type == 'LOST' %}checked{% endif %}>
+                        <div class="type-card">
+                            <div class="type-icon">📱</div>
+                            <div class="type-title">Lost Item</div>
+                            <div class="type-description">I lost something and need help finding it</div>
+                        </div>
+                    </label>
+                    
+                    <label class="type-option found-option">
+                        <input type="radio" name="type" value="FOUND" {% if request.GET.type == 'FOUND' %}checked{% endif %}>
+                        <div class="type-card">
+                            <div class="type-icon">🎯</div>
+                            <div class="type-title">Found Item</div>
+                            <div class="type-description">I found something and want to return it</div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Basic Information -->
+            <div class="form-section">
+                <h3>Basic Information</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="id_title" class="form-label">Item Title *</label>
+                        <input type="text" name="title" id="id_title" class="form-control" 
+                               placeholder="e.g., iPhone 13 Pro, Blue Backpack, Student ID Card" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="id_category" class="form-label">Category</label>
+                        <select name="category" id="id_category" class="form-control form-select">
+                            <option value="">Select a category</option>
+                            <option value="1">Electronics</option>
+                            <option value="2">Stationery</option>
+                            <option value="3">Accessories</option>
+                            <option value="4">Clothing</option>
+                            <option value="5">ID Cards</option>
+                            <option value="6">Others</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_description" class="form-label">Description *</label>
+                    <textarea name="description" id="id_description" class="form-control" rows="4" 
+                              placeholder="Provide detailed description including color, brand, size, condition, etc." required></textarea>
+                </div>
+            </div>
+
+            <!-- Location Information -->
+            <div class="form-section">
+                <h3>Location Information</h3>
+                
+                <div class="location-fields">
+                    <div class="form-group lost-field" style="display: none;">
+                        <label for="id_last_seen_location" class="form-label">Last Seen Location</label>
+                        <input type="text" name="last_seen_location_text" id="id_last_seen_location" 
+                               class="form-control" placeholder="e.g., Library 2nd floor, Cafeteria, Parking lot A">
+                    </div>
+                    
+                    <div class="form-group found-field" style="display: none;">
+                        <label for="id_found_location" class="form-label">Found Location</label>
+                        <input type="text" name="found_location_text" id="id_found_location" 
+                               class="form-control" placeholder="e.g., Library 2nd floor, Cafeteria, Parking lot A">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date Information -->
+            <div class="form-section">
+                <h3>Date Information</h3>
+                
+                <div class="date-fields">
+                    <div class="form-group lost-field" style="display: none;">
+                        <label for="id_date_lost" class="form-label">When did you lose it?</label>
+                        <input type="datetime-local" name="date_lost" id="id_date_lost" class="form-control">
+                    </div>
+                    
+                    <div class="form-group found-field" style="display: none;">
+                        <label for="id_date_found" class="form-label">When did you find it?</label>
+                        <input type="datetime-local" name="date_found" id="id_date_found" class="form-control">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Additional Details -->
+            <div class="form-section">
+                <h3>Additional Details</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="id_serial_number" class="form-label">Serial Number / Unique Marks</label>
+                        <input type="text" name="serial_number" id="id_serial_number" class="form-control" 
+                               placeholder="Any serial numbers, scratches, stickers, or unique identifiers">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_unique_marks" class="form-label">Additional Unique Features</label>
+                    <textarea name="unique_marks" id="id_unique_marks" class="form-control" rows="3" 
+                              placeholder="Any other distinguishing features, damage, modifications, etc."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_tags" class="form-label">Tags</label>
+                    <input type="text" name="tags" id="id_tags" class="form-control" 
+                           placeholder="Add tags separated by commas (e.g., black, leather, small)">
+                    <small class="form-help">Tags help others find your item more easily</small>
+                </div>
+            </div>
+
+            <!-- Image Upload -->
+            <div class="form-section">
+                <h3>Photos</h3>
+                <div class="image-upload-container">
+                    <div class="drop-zone" id="drop-zone">
+                        <div class="drop-zone-content">
+                            <div class="drop-zone-icon">📷</div>
+                            <p>Drag and drop images here or click to browse</p>
+                            <p class="drop-zone-help">Maximum 6 images, 4MB each. JPG, PNG formats only.</p>
+                        </div>
+                        <input type="file" name="images" id="id_images" multiple accept="image/*" style="display: none;">
+                    </div>
+                    
+                    <div class="image-previews" id="image-previews"></div>
+                    
+                    <div class="privacy-tools" style="display: none;">
+                        <h4>Privacy Tools</h4>
+                        <p>Click and drag on any image to blur sensitive areas before uploading.</p>
+                        <div class="blur-controls">
+                            <button type="button" class="btn btn-outline btn-sm" id="clear-blur">Clear All Blur</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Campus Desk Option (for found items) -->
+            <div class="form-section found-field" style="display: none;">
+                <h3>Item Location</h3>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="held_at_campus_desk" id="id_held_at_campus_desk">
+                        <span class="checkmark"></span>
+                        I have handed this item to the campus security/lost & found desk
+                    </label>
+                </div>
+                
+                <div class="form-group" id="desk-ref-group" style="display: none;">
+                    <label for="id_campus_desk_ref" class="form-label">Reference Number</label>
+                    <input type="text" name="campus_desk_ref" id="id_campus_desk_ref" class="form-control" 
+                           placeholder="Reference number provided by campus desk">
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="button" class="btn btn-outline" onclick="history.back()">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <span class="submit-text">Report Item</span>
+                    <span class="loading-spinner" style="display: none;">⏳</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.create-item-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.create-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.create-header h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.create-header p {
+    color: var(--text-muted);
+    font-size: 1.125rem;
+}
+
+.item-form {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+    box-shadow: var(--shadow);
+}
+
+.form-section {
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.form-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.form-section h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--text-color);
+}
+
+.type-selection {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.type-option {
+    cursor: pointer;
+}
+
+.type-option input[type="radio"] {
+    display: none;
+}
+
+.type-card {
+    background: var(--bg-color);
+    border: 2px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+
+.type-option input[type="radio"]:checked + .type-card {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.05);
+}
+
+.type-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.type-title {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.type-description {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.form-help {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+/* Image Upload Styles */
+.drop-zone {
+    border: 2px dashed var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-bottom: 1rem;
+}
+
+.drop-zone:hover,
+.drop-zone.dragover {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.05);
+}
+
+.drop-zone-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+.drop-zone-help {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+}
+
+.image-previews {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.image-preview {
+    position: relative;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    aspect-ratio: 1;
+}
+
+.image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.remove-image {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(220, 38, 38, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.checkbox-label input[type="checkbox"] {
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.loading-spinner {
+    display: none;
+}
+
+.form-actions button[type="submit"]:disabled .submit-text {
+    display: none;
+}
+
+.form-actions button[type="submit"]:disabled .loading-spinner {
+    display: inline;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .type-selection {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .form-actions button {
+        width: 100%;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeRadios = document.querySelectorAll('input[name="type"]');
+    const lostFields = document.querySelectorAll('.lost-field');
+    const foundFields = document.querySelectorAll('.found-field');
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('id_images');
+    const imagePreviewsContainer = document.getElementById('image-previews');
+    const deskCheckbox = document.getElementById('id_held_at_campus_desk');
+    const deskRefGroup = document.getElementById('desk-ref-group');
+    
+    // Handle type selection
+    function updateFieldsVisibility() {
+        const selectedType = document.querySelector('input[name="type"]:checked')?.value;
+        
+        if (selectedType === 'LOST') {
+            lostFields.forEach(field => field.style.display = 'block');
+            foundFields.forEach(field => field.style.display = 'none');
+        } else if (selectedType === 'FOUND') {
+            lostFields.forEach(field => field.style.display = 'none');
+            foundFields.forEach(field => field.style.display = 'block');
+        }
+    }
+    
+    typeRadios.forEach(radio => {
+        radio.addEventListener('change', updateFieldsVisibility);
+    });
+    
+    // Initialize visibility
+    updateFieldsVisibility();
+    
+    // Handle campus desk checkbox
+    if (deskCheckbox) {
+        deskCheckbox.addEventListener('change', function() {
+            deskRefGroup.style.display = this.checked ? 'block' : 'none';
+        });
+    }
+    
+    // Handle file upload
+    dropZone.addEventListener('click', () => fileInput.click());
+    
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        handleFiles(e.dataTransfer.files);
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+    });
+    
+    function handleFiles(files) {
+        Array.from(files).forEach(file => {
+            if (file.type.startsWith('image/')) {
+                createImagePreview(file);
+            }
+        });
+    }
+    
+    function createImagePreview(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.createElement('div');
+            preview.className = 'image-preview';
+            preview.innerHTML = `
+                <img src="${e.target.result}" alt="Preview">
+                <button type="button" class="remove-image">&times;</button>
+            `;
+            
+            preview.querySelector('.remove-image').addEventListener('click', () => {
+                preview.remove();
+            });
+            
+            imagePreviewsContainer.appendChild(preview);
+        };
+        reader.readAsDataURL(file);
+    }
+    
+    // Form submission
+    document.getElementById('item-form').addEventListener('submit', function(e) {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.querySelector('.submit-text').style.display = 'none';
+        submitBtn.querySelector('.loading-spinner').style.display = 'inline';
+    });
+});
+</script>
+{% endblock %}
